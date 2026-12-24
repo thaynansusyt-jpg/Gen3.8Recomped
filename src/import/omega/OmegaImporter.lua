@@ -16,9 +16,10 @@
 -- love.filesystem adapter (opts.readFile/writeFile/mkdir/loadChunk).
 
 local Omega = require("src.import.gba.versions_omega")
+local OmegaText = require("src.import.omega.OmegaText")
 
 local Importer = {}
-Importer.CACHE_VERSION = 1
+Importer.CACHE_VERSION = 2
 Importer.NUM_PRIMARY_TILES = 640
 Importer.NUM_PRIMARY_METATILES = 640
 Importer.NUM_SECONDARY_TILES = 384
@@ -244,8 +245,55 @@ function Importer.extractInitialMap(rom, det)
       Importer.NUM_SECONDARY_TILES * 32)
     secTiles = rom:sub(sec.tiles + 1, sec.tiles + rawLen)
   end
+  -- Object events (NPCs) + their dialogue: scan each object script for
+  -- loadword 0, <text> (opcode 0x0F) followed by a msgbox std call.
+  local objects = {}
+  local events = ptr(rom, header + 4)
+  if events then
+    local objCount = rom:byte(events + 1) or 0
+    local objPtr = ptr(rom, events + 4)
+    if objPtr and objCount <= 64 then
+      for i = 0, objCount - 1 do
+        local o = objPtr + i * 24
+        local function s16(off)
+          local v = u16(rom, off)
+          if v and v >= 32768 then v = v - 65536 end
+          return v
+        end
+        local script = ptr(rom, o + 16)
+        local texts, unknown = {}, 0
+        if script then
+          local pc, guard = script, 0
+          while guard < 512 do
+            guard = guard + 1
+            local op = rom:byte(pc + 1)
+            if op == nil or op == 0x02 then break end -- end
+            if op == 0x0F and rom:byte(pc + 2) == 0 then
+              local textOff = ptr(rom, pc + 2)
+              if textOff then
+                local text, unk = OmegaText.decode(rom, textOff)
+                if #text > 0 then texts[#texts + 1] = text end
+                unknown = unknown + unk
+              end
+              pc = pc + 6
+            elseif op == 0x09 then pc = pc + 2 -- callstd
+            elseif op == 0x25 then pc = pc + 3 -- setvar
+            elseif op == 0xC7 then pc = pc + 2 -- applymovement-ish in this hack
+            elseif op == 0x68 then pc = pc + 2 -- waitmovement-ish
+            else pc = pc + 1 end
+          end
+        end
+        objects[#objects + 1] = {
+          localId = rom:byte(o + 1), graphicsId = rom:byte(o + 2),
+          x = s16(o + 4), y = s16(o + 6), texts = texts,
+          unknownBytes = unknown,
+        }
+      end
+    end
+  end
   return {
     group = 0, map = 0, width = w, height = h, cells = cells,
+    objects = objects,
     palettes = merged, metatiles = metatiles,
     primaryTiles = priTiles, secondaryTiles = secTiles,
     headerOffset = header, layoutOffset = layout,
@@ -279,6 +327,15 @@ local function serializeMap(map)
   for _, mid in ipairs(mids) do
     out[#out + 1] = string.format("[%d]={%s},\n", mid,
       table.concat(map.metatiles[mid], ","))
+  end
+  out[#out + 1] = "},\nobjects={\n"
+  for _, ob in ipairs(map.objects or {}) do
+    local texts = {}
+    for _, t in ipairs(ob.texts) do texts[#texts + 1] = string.format("%q", t) end
+    out[#out + 1] = string.format(
+      "{localId=%d,graphicsId=%d,x=%d,y=%d,unknownBytes=%d,texts={%s}},\n",
+      ob.localId or 0, ob.graphicsId or 0, ob.x or 0, ob.y or 0,
+      ob.unknownBytes or 0, table.concat(texts, ","))
   end
   out[#out + 1] = "},\n}\n"
   return table.concat(out)

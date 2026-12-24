@@ -918,7 +918,36 @@ local function startLaunchRequest(request)
   return true
 end
 
+-- Gen3.8Recomped Etapa 4: --omega (or GEN38_OMEGA=1) boots our own
+-- Omega import/map screen instead of the upstream launcher flow.
+local omegaScreen = nil
+local function omegaRequested(args)
+  if os.getenv("GEN38_OMEGA") == "1" then return true end
+  for _, a in ipairs(args or {}) do if a == "--omega" then return true end end
+  return false
+end
+
 function love.load(args)
+  if omegaRequested(args) then
+    omegaScreen = require("src.import.omega.OmegaScreen").new()
+    omegaScreen:load()
+    -- Headless/self-test hook: --omega-auto=<rom path> imports, walks,
+    -- talks, prints markers, screenshots and quits (used in CI here).
+    for _, a in ipairs(args or {}) do
+      local path = a:match("^%-%-omega%-auto=(.+)$")
+      if path == "cache" then
+        print("[omega-test] boot from cache only, state:", omegaScreen.state)
+        omegaScreen.autoTest = true
+      elseif path then
+        local f = io.open(path, "rb")
+        local data = f and f:read("*a"); if f then f:close() end
+        print("[omega-test] rom bytes", data and #data or "nil")
+        omegaScreen:queueImport(data, path)
+        omegaScreen.autoTest = true
+      end
+    end
+    return
+  end
   if os.getenv("POKEPORT_BACKGROUND") == "1" and love.audio then
     love.audio.setVolume(0)
     love.audio.setVolume = function() end
@@ -1102,6 +1131,60 @@ function love.load(args)
 end
 
 function love.update(dt)
+  if omegaScreen then
+    omegaScreen:update(dt)
+    if omegaScreen.autoTest and omegaScreen.state ~= "importing" then
+      omegaScreen.autoTest = false
+      print("[omega-test] state after import:", omegaScreen.state,
+        omegaScreen.message)
+      if omegaScreen.state == "map" then
+        local p = omegaScreen.player
+        print("[omega-test] spawn", p.x, p.y)
+        -- Walk up until blocked or beside the NPC, then face and talk.
+        for _ = 1, 12 do
+          if not omegaScreen:tryMove(0, -1, "up") then break end
+        end
+        print("[omega-test] after walk up", p.x, p.y)
+        local blocked = not omegaScreen:tryMove(0, -1, "up")
+        print("[omega-test] collision blocks:", blocked)
+        -- Approach the NPC from below: down, across, face up, talk.
+        local ob = omegaScreen.map.objects[1]
+        if ob then
+          for _ = 1, 12 do
+            if p.y >= ob.y + 1 then break end
+            if not omegaScreen:tryMove(0, 1, "down") then break end
+          end
+          for _ = 1, 12 do
+            if p.x == ob.x then break end
+            local dx = ob.x > p.x and 1 or -1
+            if not omegaScreen:tryMove(dx, 0, dx > 0 and "right" or "left") then break end
+          end
+          for _ = 1, 12 do
+            if p.y <= ob.y + 1 then break end
+            if not omegaScreen:tryMove(0, -1, "up") then break end
+          end
+          print("[omega-test] beside npc", p.x, p.y, "npc", ob.x, ob.y)
+        end
+        p.dir = "up"
+        local talked = omegaScreen:interact()
+        print("[omega-test] talked:", talked,
+          omegaScreen.dialogue and omegaScreen.dialogue.texts[1])
+        omegaScreen.autoShot = 3
+      end
+    elseif omegaScreen.autoShot then
+      omegaScreen.autoShot = omegaScreen.autoShot - 1
+      if omegaScreen.autoShot <= 0 then
+        love.graphics.captureScreenshot("omega-test.png")
+        print("[omega-test] screenshot requested")
+        omegaScreen.autoQuit = 3
+        omegaScreen.autoShot = nil
+      end
+    elseif omegaScreen.autoQuit then
+      omegaScreen.autoQuit = omegaScreen.autoQuit - 1
+      if omegaScreen.autoQuit <= 0 then love.event.quit(0) end
+    end
+    return
+  end
   -- checkEmergencyQuit runs from love.run each frame; calling it here too
   -- would double-count dt and fire the 5s hold after 2.5s.
   HostDisplay.update(dt)
@@ -1203,6 +1286,7 @@ function love.update(dt)
 end
 
 function love.draw()
+  if omegaScreen then return omegaScreen:draw() end
   if editorMode then
     GameViewport.reset()
     HostDisplay.beginFrame("editor", EditorApp)
@@ -1261,6 +1345,7 @@ function love.draw()
 end
 
 function love.keypressed(key, scancode, isrepeat)
+  if omegaScreen then return omegaScreen:keypressed(key) end
   if splashBlocksInput() then return end
   if editorMode then return EditorApp.keypressed(key) end
   if TouchEditor then return TouchEditor.keypressed(key) end
@@ -1550,6 +1635,7 @@ function love.handlers.intent_uri(uri)
 end
 
 function love.touchpressed(id, x, y, dx, dy, pressure)
+  if omegaScreen then return omegaScreen:pointer(x, y) end
   if splashBlocksInput() then return end
   if editorMode then
     if EditorApp and EditorApp.touchpressed then return EditorApp.touchpressed(id,x,y) end
@@ -1642,6 +1728,7 @@ if love.system and love.system.getOS() == "Linux"
 end
 
 function love.mousepressed(x, y, button, istouch)
+  if omegaScreen then return omegaScreen:pointer(x, y) end
   if splashBlocksInput() then return end
   if not istouch then eventMouseX, eventMouseY = x, y end
   if TouchEditor then
@@ -1809,6 +1896,7 @@ function love.quit()
 end
 
 function love.filedropped(file)
+  if omegaScreen then return omegaScreen:filedropped(file) end
   if splashBlocksInput() then return end
   local filename = file and file.getFilename and file:getFilename()
   if LaunchOptions.isLaunchURI(filename) then
