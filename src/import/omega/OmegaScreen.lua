@@ -64,10 +64,71 @@ function Screen:load()
   self:scanSaveFolder()
 end
 
+-- In-app file picker (Android-first): lists .gba/.zip files the player
+-- placed in the app save folder (subfolders included), tap to import.
+-- A .zip is mounted read-only and its .gba entry is read from inside.
 function Screen:scanSaveFolder()
-  self.foundRom = nil
-  for _, name in ipairs(love.filesystem.getDirectoryItems("")) do
-    if name:lower():match("%.gba$") then self.foundRom = name break end
+  self.foundFiles = {}
+  local function walk(dir, depth)
+    if depth > 3 or #self.foundFiles >= 8 then return end
+    for _, name in ipairs(love.filesystem.getDirectoryItems(dir)) do
+      local path = dir == "" and name or (dir .. "/" .. name)
+      local info = love.filesystem.getInfo(path)
+      if info and info.type == "directory" and name ~= CACHE_ROOT then
+        walk(path, depth + 1)
+      elseif name:lower():match("%.gba$") or name:lower():match("%.zip$") then
+        self.foundFiles[#self.foundFiles + 1] = path
+      end
+    end
+  end
+  walk("", 0)
+  self.foundRom = self.foundFiles[1]
+end
+
+function Screen:log(line)
+  local prev = love.filesystem.read("gen38-log.txt") or ""
+  love.filesystem.write("gen38-log.txt",
+    prev .. os.date("%Y-%m-%d %H:%M:%S ") .. tostring(line) .. "\n")
+end
+
+function Screen:importFromPicker(path)
+  self:log("picker: " .. path)
+  if path:lower():match("%.zip$") then
+    local ok = love.filesystem.mount(path, "gen38-zip")
+    if not ok then
+      self.state = "error"
+      self.message = "Não consegui abrir esse .zip. Tente o .gba direto."
+      self:log("zip mount failed: " .. path)
+      return
+    end
+    local inner = nil
+    local function find(dir)
+      for _, name in ipairs(love.filesystem.getDirectoryItems(dir)) do
+        local p = dir .. "/" .. name
+        local info = love.filesystem.getInfo(p)
+        if info and info.type == "directory" then find(p)
+        elseif name:lower():match("%.gba$") then inner = p end
+      end
+    end
+    find("gen38-zip")
+    local data = inner and love.filesystem.read(inner)
+    love.filesystem.unmount(path)
+    if data then
+      self:queueImport(data, inner:match("[^/]+$") or path)
+    else
+      self.state = "error"
+      self.message = "Não achei nenhum .gba dentro desse .zip."
+      self:log("zip without gba: " .. path)
+    end
+    return
+  end
+  local data = love.filesystem.read(path)
+  if data then
+    self:queueImport(data, path:match("[^/]+$") or path)
+  else
+    self.state = "error"
+    self.message = "Não consegui ler " .. path .. ". Tente de novo."
+    self:log("read failed: " .. path)
   end
 end
 
@@ -181,13 +242,16 @@ function Screen:runImport()
   if not ok then
     self.state = "error"
     self.message = "Algo quebrou na importação: " .. tostring(manifest)
+    self:log("import crash: " .. tostring(manifest))
     return false
   end
   if not manifest then
     self.state = "error"
     self.message = err -- clear pt-BR refusal from the importer
+    self:log("import refused: " .. tostring(err))
     return false
   end
+  self:log("import ok, reused=" .. tostring(manifest.reused))
   return self:enterMap(manifest.reused
     and "Essa cópia já estava importada. Mapa inicial carregado do cache!"
     or "Importação concluída! Mapa inicial carregado do cache.")
@@ -279,26 +343,44 @@ function Screen:drawNeedRom(w, h)
   rounded(bx, by, bw, bh, 22, false)
   love.graphics.setColor(1, 1, 1)
   love.graphics.setFont(font(self, math.floor(math.min(w, h) * 0.040)))
-  love.graphics.printf("Arraste sua cópia da ROM Omega (.gba) para cá",
-    bx + 24, by + bh * 0.22, bw - 48, "center")
-  love.graphics.setFont(font(self, math.floor(math.min(w, h) * 0.030)))
+  love.graphics.printf("Escolha sua cópia da ROM Omega (.gba ou .zip)",
+    bx + 24, by + bh * 0.16, bw - 48, "center")
+  love.graphics.setFont(font(self, math.floor(math.min(w, h) * 0.028)))
   love.graphics.setColor(0.85, 0.92, 1)
-  love.graphics.printf("A ROM é sua e fica no seu aparelho. Nada é enviado nem incluído no jogo.",
-    bx + 24, by + bh * 0.52, bw - 48, "center")
-  if self.foundRom then
-    local label = "Importar " .. self.foundRom
+  love.graphics.printf("Coloque o arquivo na pasta do app (Android/data/org.love2d.android/files/save/gen38recomped-teste) e toque nele abaixo. A ROM é sua e fica no seu aparelho.",
+    bx + 24, by + bh * 0.42, bw - 48, "center")
+  local files = self.foundFiles or {}
+  if #files == 0 then
+    love.graphics.setColor(1, 0.9, 0.6)
+    love.graphics.setFont(font(self, math.floor(math.min(w, h) * 0.030)))
+    love.graphics.printf("Nenhum .gba/.zip na pasta do app ainda.",
+      0, by + bh + h * 0.04, w, "center")
+    local label = "Procurar de novo"
     local tw = font(self, 20):getWidth(label) + 48
-    local tx, ty = (w - tw) / 2, by + bh + h * 0.05
+    local tx, ty = (w - tw) / 2, by + bh + h * 0.10
     love.graphics.setColor(0.16, 0.65, 0.35)
     rounded(tx, ty, tw, 52, 16, true)
     love.graphics.setColor(1, 1, 1)
     love.graphics.setFont(font(self, 20))
     love.graphics.printf(label, tx, ty + 14, tw, "center")
     self.buttons[#self.buttons + 1] = { x = tx, y = ty, w = tw, h = 52,
-      action = function()
-        local data = love.filesystem.read(self.foundRom)
-        if data then self:queueImport(data, self.foundRom) end
-      end }
+      action = function() self:scanSaveFolder() end }
+  else
+    local ty = by + bh + h * 0.035
+    for _, path in ipairs(files) do
+      local label = "Importar " .. (path:match("[^/]+$") or path)
+      local tw = math.min(font(self, 19):getWidth(label) + 48, w * 0.92)
+      local tx = (w - tw) / 2
+      love.graphics.setColor(0.16, 0.65, 0.35)
+      rounded(tx, ty, tw, 48, 14, true)
+      love.graphics.setColor(1, 1, 1)
+      love.graphics.setFont(font(self, 19))
+      love.graphics.printf(label, tx + 8, ty + 13, tw - 16, "center")
+      local chosen = path
+      self.buttons[#self.buttons + 1] = { x = tx, y = ty, w = tw, h = 48,
+        action = function() self:importFromPicker(chosen) end }
+      ty = ty + 58
+    end
   end
   if self.message then
     love.graphics.setColor(1, 0.9, 0.6)
