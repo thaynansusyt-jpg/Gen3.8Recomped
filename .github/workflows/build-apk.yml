@@ -1,0 +1,79 @@
+name: Build APK Gen38Recomped Teste
+
+# Compila o APK de teste (só Sword and Shield / Omega) pelo GitHub
+# Actions: clona o love-android oficial (11.x), embute o jogo de
+# android/game como game.love, aplica a ponte SAF de android/ e gera
+# o APK (sem assinatura; a assinatura com a chave guardada é local).
+# Nenhuma ROM nem asset do jogo entra no repo ou no APK: o jogador
+# importa a própria cópia pelo seletor de arquivos do Android.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [perfil-omega]
+    paths:
+      - "android/**"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do fork
+        uses: actions/checkout@v4
+
+      - name: JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Android SDK/NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma, build-tools e NDK do love-android
+        run: |
+          sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653"
+
+      - name: Clonar love-android oficial (11.x)
+        run: |
+          git clone --depth 1 -b 11.x --recurse-submodules --shallow-submodules \
+            https://github.com/love2d/love-android love-android
+
+      - name: Aplicar Gen38Recomped sobre o love-android
+        run: |
+          python3 android/patch_love_android.py love-android android
+          mkdir -p love-android/app/src/embed/assets
+          (cd android/game && zip -r ../../../love-android/app/src/embed/assets/game.love .)
+          unzip -l love-android/app/src/embed/assets/game.love
+
+      - name: Compilar APK (embed, sem microfone)
+        working-directory: love-android
+        run: ./gradlew assembleEmbedNoRecordRelease --no-daemon
+
+      - name: Conferir APK gerado
+        run: |
+          find love-android/app/build/outputs/apk -name "*.apk" -exec ls -la {} \;
+          APK=$(find love-android/app/build/outputs/apk -name "*.apk" | head -1)
+          cp "$APK" Gen38Recomped-teste-v0.1-unsigned.apk
+          unzip -l Gen38Recomped-teste-v0.1-unsigned.apk | head -40
+
+      - name: Publicar APK como artefato
+        uses: actions/upload-artifact@v4
+        with:
+          name: Gen38Recomped-teste-v0.1-unsigned
+          path: Gen38Recomped-teste-v0.1-unsigned.apk
+
+      - name: Publicar APK numa release de teste (para baixar e assinar)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-teste-v0.1
+          name: Gen38Recomped Teste v0.1 (APK sem assinatura)
+          body: |
+            APK de teste compilado pelo GitHub Actions, ainda sem
+            assinatura. Sem ROM nem assets do jogo: o jogador importa
+            a própria cópia da Omega pelo seletor do Android.
+          files: Gen38Recomped-teste-v0.1-unsigned.apk
