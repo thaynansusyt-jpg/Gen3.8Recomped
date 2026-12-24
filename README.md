@@ -1,4 +1,24 @@
-# G1R Deluxe aka Gen1Recomp
+# Gen3.8Recomped
+
+Native LÖVE2D port project for Pokemon Sword and Shield Ultimate Plus
+PT-BR (Omega), the CFRU FireRed hack, built on the Gen1Recomp engine.
+The player supplies their own copy of the hack; this repository contains
+no ROM and no game data, and nothing here is a public download of the
+game. Work in progress: the `omega` extraction profile
+(`src/import/gba/versions_omega.lua`) currently covers ROM detection and
+species/map-table location by structural scan.
+
+Based on the Pokemon Gen 1 Recompilation Project by BOIS CLUB GAMES, LLC
+(https://github.com/bryanthaboi/gen1recomp)
+
+Licensed under GPLv3 with the upstream additional attribution terms; see
+LICENSE.MD. The upstream proprietary Launcher is not part of this fork
+and must not be copied into it; Gen3.8Recomped uses its own
+importer/launcher.
+
+---
+
+# G1R Deluxe aka Gen1Recomp (upstream README)
 
 A native LÖVE2D recreation of Poke Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire, and Emerald.
 The engine and map behavior are hand-written Lua; game data and graphics are 

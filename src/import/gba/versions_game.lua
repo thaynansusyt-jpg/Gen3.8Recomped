@@ -8,6 +8,7 @@ VersionsGame.GAMES = {
   emerald = "src.import.gba.games.emerald",
   ruby = "src.import.gba.games.ruby",
   sapphire = "src.import.gba.games.sapphire",
+  omega = "src.import.gba.versions_omega",
 }
 
 VersionsGame.FALLBACK = "firered"
