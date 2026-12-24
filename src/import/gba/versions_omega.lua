@@ -1,8 +1,8 @@
 -- Gen3.8Recomped extraction profile: Pokemon Sword and Shield Ultimate
 -- Plus PT-BR (Omega), a CFRU hack on FireRed expanded to 32 MiB.
 --
--- Inherits the FRLG profile shape (same engine, same struct layouts) and
--- overrides only what CFRU relocated/expanded, located by structural scan
+-- Standalone Sword and Shield (Omega) profile: no other game/Gen is
+-- loaded by the product.  Tables are located by structural scan
 -- of the player's own ROM (see scanSpecies/scanMapGroups below) with the
 -- verified Omega v2.0 offsets as the expected result:
 --   species names  0x16184B8, 11-byte stride, Grookey = species 1102
@@ -11,9 +11,13 @@
 -- No ROM data lives in this repository; everything is decoded at import
 -- time from the copy the player supplies.
 
-local Frlg = require("src.import.gba.versions_frlg")
+local Versions = {}
 
-local Versions = setmetatable({}, { __index = Frlg })
+local function normalizeSha1(sha1)
+  if type(sha1) ~= "string" then return nil end
+  return sha1:lower():gsub("%s+", "")
+end
+Versions.normalizeSha1 = normalizeSha1
 
 Versions.ROM_SIZE = 32 * 1024 * 1024
 Versions.NUM_SPECIES = 1268 -- SPECIES_NONE .. Urshifu (both forms)
@@ -24,13 +28,12 @@ Versions.SPECIES_INFO_SIZE = 28
 Versions.MAP_GROUPS = 0x7B1010
 Versions.OMEGA_SHA1 = "acfebc7081c86c2bb6c00e0e8049906082973395"
 
--- The FRLG edition remap (LeafGreen addresses) must never run for Omega.
 function Versions.select(_identity)
   return "omega"
 end
 
 function Versions.lookup(sha1)
-  local key = Frlg.normalizeSha1(sha1)
+  local key = normalizeSha1(sha1)
   if key == Versions.OMEGA_SHA1 then
     return { game = "omega", label = "Omega v2.0 PT-BR" }
   end
