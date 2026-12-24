@@ -4,6 +4,7 @@ local VersionsGame = {}
 
 VersionsGame.GAMES = {
   firered = "src.import.gba.versions_frlg",
+  omega = "src.import.gba.versions_omega",
   leafgreen = "src.import.gba.versions_frlg",
   emerald = "src.import.gba.games.emerald",
   ruby = "src.import.gba.games.ruby",

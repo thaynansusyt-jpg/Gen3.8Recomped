@@ -493,11 +493,13 @@ local PICKED_CART = "picked_cart.g1rcart"
 local ROM_BYTES_GEN1 = 1024 * 1024
 local ROM_BYTES_GEN2 = 2 * 1024 * 1024
 local ROM_BYTES_GEN3 = 16 * 1024 * 1024
+local ROM_BYTES_OMEGA = 32 * 1024 * 1024 -- Gen3.8Recomped: CFRU Omega
 -- Historical alias: Gen 1 helpers and tests still refer to ROM_BYTES.
 local ROM_BYTES = ROM_BYTES_GEN1
 
 local function isAcceptedRomSize(n)
   return n == ROM_BYTES_GEN1 or n == ROM_BYTES_GEN2 or n == ROM_BYTES_GEN3
+    or n == ROM_BYTES_OMEGA
 end
 
 -- .gb / .gbc / .gba (case-insensitive after lowercasing the name).
@@ -578,7 +580,7 @@ local function romSkipReason(self, name, data)
       :format(hash, guess and (", header says " .. guess) or "")
   end
   if not isRomFilename(name) then
-    local ext = #data == ROM_BYTES_GEN3 and "gba" or (#data == ROM_BYTES_GEN2 and "gbc" or "gb")
+    local ext = (#data == ROM_BYTES_GEN3 or #data == ROM_BYTES_OMEGA) and "gba" or (#data == ROM_BYTES_GEN2 and "gbc" or "gb")
     return ("unrecognized extension .%s; rename it to .%s")
       :format(name:match("%.([^.]+)$") or "", ext)
   end
@@ -2431,7 +2433,7 @@ end
 function RomImporter:focus(f)
   self._modPickOpenWait = nil
   if not f then
-    require("src.import.LauncherView").forgetConsumedTouch(self)
+    do local okV, V = pcall(require, "src.import.LauncherView"); if okV and V.forgetConsumedTouch then V.forgetConsumedTouch(self) end end
     self._touchAt = nil
     self._activeTouch = nil
     self._pagePress = nil
@@ -2919,7 +2921,7 @@ function RomImporter:_completeImport(version, prefix, displayName)
   end
   self._handedOff = true
   resetPointerCursor(self)
-  if self._flex then require("src.import.LauncherView").detach(self) end
+  if self._flex then local okV, V = pcall(require, "src.import.LauncherView"); if okV and V.detach then V.detach(self) end end
   if launchRom then return launchRom.onImported(version) end
   if self.onComplete then self.onComplete(version) end
 end
@@ -5288,7 +5290,7 @@ function RomImporter:play(version, fade)
   resetPointerCursor(self)
   -- The game draws with raw love.graphics from here on; drop the view's
   -- element tree and canvases before the handoff.
-  if self._flex then require("src.import.LauncherView").detach(self) end
+  if self._flex then local okV, V = pcall(require, "src.import.LauncherView"); if okV and V.detach then V.detach(self) end end
   if self.onComplete then self.onComplete(version, cartId) end
 end
 
@@ -5644,7 +5646,7 @@ function RomImporter:_switchTab(id)
     require("src.box.Showcase").stopMusic()
     require("src.ui.kit.Kit").blur()
     if self._boxState then self._boxState.moving = nil end
-    require("src.import.LauncherView").forgetConsumedTouch(self)
+    do local okV, V = pcall(require, "src.import.LauncherView"); if okV and V.forgetConsumedTouch then V.forgetConsumedTouch(self) end end
   end
   self.tab = id
   if id == "mods" or id == "find" then self._modsInnerTab = id end
@@ -7688,7 +7690,7 @@ function RomImporter:playArena(version, cartId, spec)
   self:_cancelInboxJob()
   self._handedOff = true
   resetPointerCursor(self)
-  if self._flex then require("src.import.LauncherView").detach(self) end
+  if self._flex then local okV, V = pcall(require, "src.import.LauncherView"); if okV and V.detach then V.detach(self) end end
   if self.onComplete then self.onComplete(version, cartId, { arena = spec }) end
   return true
 end

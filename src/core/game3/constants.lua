@@ -4,6 +4,7 @@ local Constants = {}
 
 Constants.GAMES = {
   firered = "firered",
+  omega = "firered", -- Gen3.8Recomped: base constants; species/maps via scans
   leafgreen = "firered",
   emerald = "emerald",
   ruby = "ruby",
