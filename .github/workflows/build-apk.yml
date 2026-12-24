@@ -34,9 +34,11 @@ jobs:
 
       - name: Instalar plataforma, build-tools e NDK do love-android
         run: |
-          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          set +o pipefail
+          SDKMANAGER="$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")"
+          echo "sdkmanager: $SDKMANAGER"
           yes | "$SDKMANAGER" --licenses > /dev/null || true
-          "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653"
+          "$SDKMANAGER" --install "platforms;android-34" "build-tools;34.0.0" "ndk;25.2.9519653" "cmake;3.22.1"
 
       - name: Clonar love-android oficial (11.x)
         run: |
@@ -48,11 +50,14 @@ jobs:
           python3 android/patch_love_android.py love-android android
           mkdir -p love-android/app/src/embed/assets
           (cd android/game && zip -r ../../../love-android/app/src/embed/assets/game.love .)
+          unzip -l love-android/app/src/embed/assets/game.love | grep -E '(^| )main\.lua$'
           unzip -l love-android/app/src/embed/assets/game.love
 
-      - name: Compilar APK (embed, sem microfone)
+      - name: Compilar APK Debug assinado (embed, sem microfone)
         working-directory: love-android
-        run: ./gradlew assembleEmbedNoRecordRelease --no-daemon
+        run: |
+          ./gradlew tasks --all | grep -iE 'assembleEmbedNoRecord' || true
+          ./gradlew assembleEmbedNoRecordDebug --no-daemon
 
       - name: Conferir APK gerado
         run: |
@@ -71,6 +76,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: apk-teste-v0.1
+          target_commitish: perfil-omega
           name: Gen38Recomped Teste v0.1 (APK sem assinatura)
           body: |
             APK de teste compilado pelo GitHub Actions, ainda sem
