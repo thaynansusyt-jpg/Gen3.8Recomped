@@ -48,7 +48,9 @@ props.write_text("\n".join(lines) + "\n")
 print("gradle.properties ok")
 
 # --- ponte Java ---
-dest = love / "app/src/main/java/dev/gen38recomped/teste"
+# GameActivity fica no modulo :love; a ponte precisa ficar no mesmo
+# modulo, senao o javac do :love nao enxerga a classe (app depende de love).
+dest = love / "love/src/main/java/dev/gen38recomped/teste"
 dest.mkdir(parents=True, exist_ok=True)
 for name in ("PickerBridge.java", "LogProvider.java"):
     shutil.copyfile(ours / name, dest / name)
