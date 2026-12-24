@@ -49,7 +49,7 @@ jobs:
         run: |
           python3 android/patch_love_android.py love-android android
           mkdir -p love-android/app/src/embed/assets
-          (cd android/game && zip -r ../../../love-android/app/src/embed/assets/game.love .)
+          (cd android/game && zip -r ../../love-android/app/src/embed/assets/game.love .)
           unzip -l love-android/app/src/embed/assets/game.love | grep -E '(^| )main\.lua$'
           unzip -l love-android/app/src/embed/assets/game.love
 
