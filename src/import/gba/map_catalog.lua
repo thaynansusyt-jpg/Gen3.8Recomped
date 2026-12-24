@@ -65,6 +65,9 @@ function MapCatalog.ensureRegistry()
 end
 
 local function rebuild_const_index(F)
+  -- Census families (Omega/CFRU) have no static catalog: identity is
+  -- the group/num pair (mapIdFor fallback), groups come from the ROM.
+  if F.census then return _byGroupNum end
   local groups = F:groups()
   local prefix = engine_prefix(F)
   for gi, info in pairs(groups.groups or {}) do
@@ -147,7 +150,12 @@ end
 function MapCatalog.mapIdFor(group, num)
   ensure_index()
   local key = string.format("%d:%d", tonumber(group) or 0, tonumber(num) or 0)
-  return _byGroupNum[key]
+  if _byGroupNum[key] then return _byGroupNum[key] end
+  -- Census families (Omega/CFRU): identity is the group/num pair itself.
+  if not Family.active().aliases and Versions.mapIdFor then
+    return Versions.mapIdFor(tonumber(group) or 0, tonumber(num) or 0)
+  end
+  return nil
 end
 
 function MapCatalog.slotKeyFor(mapId)

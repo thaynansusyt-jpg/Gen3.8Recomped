@@ -206,7 +206,7 @@ GameVersion.VERSIONS = {
   -- CFRU hack on FireRed expanded to 32 MiB.  Product/interface is Sword
   -- and Shield only; the original game3 engine underneath stays intact.
   omega = {
-    id = "omega", label = "Omega",
+    id = "omega", label = "Sword and Shield",
     displayName = "Pokemon Sword and Shield Ultimate Plus (Omega)",
     launcherName = "Sword and Shield Omega",
     sha1 = "acfebc7081c86c2bb6c00e0e8049906082973395",
@@ -223,8 +223,11 @@ GameVersion.VERSIONS = {
 
 local NO_FIXES = {}
 
--- Launcher column order.
-GameVersion.ORDER = { "red", "blue", "yellow", "gold", "silver", "crystal", "omega" } -- Gen3.8Recomped: interface so Sword and Shield
+-- Launcher column order.  Gen3.8Recomped product rule: the selection
+-- screen lists ONLY Sword and Shield (Omega).  Other generations'
+-- engine code stays in the tree untouched underneath; they are simply
+-- not offered as entries.
+GameVersion.ORDER = { "omega" }
 
 GameVersion.current = "red"
 

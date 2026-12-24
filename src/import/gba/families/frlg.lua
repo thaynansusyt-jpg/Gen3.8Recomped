@@ -31,6 +31,18 @@ F.aliases = true
 
 F.groupsModule = "src.import.gba.map_groups_firered"
 
+-- Gen3.8Recomped: Omega is a CFRU hack, not the FRLG catalog.  Same
+-- fieldmap constants as FireRed, but map identity/groups come from the
+-- structural census of the player's ROM (Versions.scanMapCensus) and
+-- tilesets auto-register by pointer scan instead of FRLG symbols.
+F.games = {
+  omega = {
+    aliases = false,
+    census = true,
+    tilesetSymbol = function() return nil end,
+  },
+}
+
 -- pokefirered/include/constants/global.h:121
 F.connDirs = { [1] = "south", [2] = "north", [3] = "west", [4] = "east", [5] = "dive", [6] = "emerge" }
 

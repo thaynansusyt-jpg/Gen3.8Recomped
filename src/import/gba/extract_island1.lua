@@ -356,7 +356,20 @@ function Extract.run(imports, cache, progressCb, opts)
     end
   end
   if #dropped > 0 then
-    return false, "dropped " .. #dropped .. " map(s): " .. table.concat(dropped, ",")
+    if require("src.import.gba.family").active().census then
+      -- Census families (Omega/CFRU): a handful of hack maps have no
+      -- usable tileset pair; exclude them and extract the rest instead
+      -- of failing the whole import (same policy as maps_native).
+      print("[extract] census: excluding " .. #dropped
+        .. " map(s) without tileset pair: " .. table.concat(dropped, ","))
+      local kept = {}
+      for _, mapId in ipairs(mapOrder) do
+        if grids[mapId] then kept[#kept + 1] = mapId end
+      end
+      mapOrder = kept
+    else
+      return false, "dropped " .. #dropped .. " map(s): " .. table.concat(dropped, ",")
+    end
   end
   local borders = {}
   for _, mapId in ipairs(mapOrder) do

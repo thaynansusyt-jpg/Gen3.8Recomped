@@ -192,6 +192,9 @@ function MapTree.walk(rom, version, opts)
   opts = opts or {}
   version = version or Versions.lookup(rom.sha1 or rom.md5)
   local groupsData = MapTree.loadGroups()
+  if Family.active().census and Versions.scanMapCensus then
+    groupsData = Versions.scanMapCensus(rom)
+  end
   local gMapGroups = (version and version.g_map_groups) or Versions.G_MAP_GROUPS
   if not gMapGroups then
     return nil, "version missing g_map_groups"

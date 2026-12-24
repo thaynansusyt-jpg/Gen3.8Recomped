@@ -468,7 +468,7 @@ end
 function AnimPack.writeRse(rom, cache, root, bundles, midLists, version, opts)
   local Family = require("src.import.gba.family")
   local F = Family.active()
-  local S = Versions.SYMS or F:syms()
+  local S = Versions.SYMS or (F.syms and F:syms()) or { namesAt = function() return {} end, funcAt = function() return nil end }
   local dataGame = (F.game == "ruby" or F.game == "sapphire") and "rs" or F.game
   local Data = require("src.import.gba.tileset_anims_" .. dataGame)
   local inits = opts and opts.tilesetInits or {}

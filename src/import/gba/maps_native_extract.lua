@@ -77,7 +77,7 @@ end
 -- pokeemerald/include/global.fieldmap.h:64
 local function tileset_inits(rom, version)
   local F = Family.active()
-  local S = Versions.SYMS or F:syms()
+  local S = Versions.SYMS or (F.syms and F:syms()) or { namesAt = function() return {} end, funcAt = function() return nil end }
   local out = {}
   local base = (version and version.g_map_layouts) or Versions.G_MAP_LAYOUTS
   local seen = {}

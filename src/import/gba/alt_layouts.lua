@@ -104,7 +104,7 @@ function AltLayouts.buildUnreferenced(rom, version, grids, borders, padEven, cen
   local MapCatalog = require("src.import.gba.map_catalog")
   local Maps = require("src.import.gba.maps")
   local F = require("src.import.gba.family").active()
-  local S = F:syms()
+  local S = (F.syms and F:syms()) or { namesAt = function() return {} end, funcAt = function() return nil end } -- census families have no symbol table
   local base = (version and version.g_map_layouts) or Versions.G_MAP_LAYOUTS
   local count = Versions.NUM_MAP_LAYOUTS or 0
   local referenced, byPret = {}, {}

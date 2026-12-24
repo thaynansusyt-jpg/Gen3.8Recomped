@@ -61,6 +61,63 @@ function Versions.mapIdFor(group, num)
   return string.format("OMEGA_%d_%d", group, num)
 end
 
+-- Tileset/map registries seeded with FireRed offsets do NOT describe
+-- the Omega (its tilesets are CFRU-relocated; inheriting them made the
+-- extractor drop maps on LZ77 reads of 0xFF).  Start empty: the
+-- original MapCatalog auto-registers every tileset by structural
+-- pointer scan (tilesetNameForPtr) as the census walks the ROM.
+Versions.TILESETS = {}
+Versions.TILESET_PAIRS = {}
+Versions.PAIR_TILESET = {}
+Versions.MAPS = {}
+Versions.MAP_HEADERS = {}
+Versions.FRLG_MAP_TO_FR = {}
+Versions.FRLG_MAP_TO_SEVII = {}
+Versions.PRET_TO_FR = {}
+
+-- Structural census of the CFRU map groups in the player's ROM.
+-- gMapGroups (0x7B1010) is a table of pointers to arrays of map-header
+-- pointers.  Group count = entries until the first non-pointer.
+-- Array length = entries until the first non-pointer (relocated CFRU
+-- arrays end in a 0xF7F7F7F7 sentinel), capped by the distance to the
+-- next group array when both live in the original contiguous region
+-- (group 1 would otherwise run into group 2).  Wiped headers inside
+-- an array are skipped later by the census walk (invalid layout).
+-- `rom` is the extractor Rom object (u32/ptrOffset), not a raw string.
+function Versions.scanMapCensus(rom)
+  local base = Versions.G_MAP_GROUPS
+  local groupPtrs = {}
+  for gi = 0, 255 do
+    local off = rom:ptrOffset(rom:u32(base + gi * 4))
+    if not off then break end
+    groupPtrs[gi] = off
+  end
+  local groups, order = {}, {}
+  for gi, groupOff in pairs(groupPtrs) do
+    local length = 0
+    while length < 512 and rom:ptrOffset(rom:u32(groupOff + length * 4)) do
+      length = length + 1
+    end
+    if groupOff < 0x400000 then
+      for _, other in pairs(groupPtrs) do
+        if other > groupOff and other < 0x400000 then
+          local dist = (other - groupOff) / 4
+          if dist == math.floor(dist) and dist <= 512 and dist < length then
+            length = dist
+          end
+        end
+      end
+    end
+    local maps = {}
+    for num = 0, length - 1 do
+      maps[num + 1] = Versions.mapIdFor(gi, num)
+    end
+    groups[gi] = { name = "gMapGroup_Omega" .. gi, maps = maps }
+    order[gi + 1] = groups[gi].name
+  end
+  return { group_order = order, groups = groups }
+end
+
 local function u32(rom, off)
   local a, b, c, d = rom:byte(off + 1, off + 4)
   if not d then return nil end
