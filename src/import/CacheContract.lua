@@ -40,6 +40,11 @@ CacheContract.VERSION_FORMAT = {
   -- pokeruby/src/string_util.c:408
   ruby = "rom-cache-v7-ruby:",
   sapphire = "rom-cache-v7-sapphire:",
+  -- Gen3.8Recomped Omega (CFRU hack): marco-1 cache contract, see
+  -- VERSION_REQUIRED_FILES_OVERRIDE.omega below.
+  -- v2: text chrome (font/dialogue) joined the required set;
+  -- v1 caches boot with blank dialogue and must re-import.
+  omega = "rom-cache-v2-omega:",
 }
 CacheContract.MARKER_PATH = "rom-cache.complete"
 
@@ -803,6 +808,35 @@ table.insert(CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.leafgreen,
   "data/generated/gba/intro/title_streak.png")
 CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.silver =
   CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.gold
+-- Omega marco 1: exactly what the omega plan (gba + scripts_ow)
+-- produces and the overworld boot consumes.  Pokemon/aux/intro/audio
+-- outputs join this list as their CFRU table scans land and the plan
+-- re-adds those tasks; until then they must not gate the boot.
+CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.omega = {
+  "data/generated/gba/meta.json",
+  "data/generated/gba/maps.json",
+  "data/generated/gba/audio/meta.json",
+  "data/generated/gba/intro/meta.json",
+  "data/generated/maps.lua",
+  "data/generated/intro.lua",
+  "data/generated/audio.lua",
+  "data/generated/gba/native/manifest.lua",
+  "data/generated/gba/mid_index.lua",
+  "data/generated/gba/warps.lua",
+  "data/generated/gba/connections.lua",
+  "data/generated/gba/scripts/scripts.lua",
+  "data/generated/gba/scripts/events.lua",
+  "data/generated/gba/ow/manifest.lua",
+  "data/generated/gba/ow/palette_manifest.lua",
+  "data/generated/gba/ow/0.rgba",
+  "data/generated/gba/ow/7.rgba",
+  "data/generated/gba/items/pack.lua",
+  "data/generated/gba/chrome/fonts/latin_normal_fg.rgba",
+  "data/generated/gba/chrome/fonts/latin_normal_shadow.rgba",
+  "data/generated/gba/chrome/fonts/latin_widths.lua",
+  "data/generated/gba/chrome/menu_message_rgba.rgba",
+  "data/generated/gba/chrome/manifest.lua",
+}
 
 local SEMANTIC_MODULES = {
   [1] = {

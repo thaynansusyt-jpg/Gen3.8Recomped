@@ -412,6 +412,15 @@ end
 -- opts.earlyRival / opts.rivalFlags / opts.noWhiteout: Oaks Lab tutorial loss.
 local function start_battle(mod, game, foe, opts, lifecycle)
   opts = opts or {}
+  if not Pokemon.ready() then
+    -- Species/battle pack gated (e.g. Omega marco 1: CFRU tables
+    -- unscanned, pokemon task out of the plan).  Refuse cleanly with
+    -- a named reason; callers halt/unlock instead of crashing deep
+    -- in battle setup on missing names/moves/chrome.
+    print("[game3/battle] battle gated: species/battle pack missing "
+      .. "for this ROM -- not extracted yet, overworld continues")
+    return nil, "species/battle pack missing (battle gated)"
+  end
   local Runtime = require("src.core.game3.runtime")
   local session = (opts.link and type(opts.session) == "table" and opts.session) or Runtime.getSession()
   if not session then return nil, "no session" end

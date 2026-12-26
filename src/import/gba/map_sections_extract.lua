@@ -183,8 +183,20 @@ end
 function MapSectionsExtract.ensureGenerated()
   if generatedLoaded then return end
   local cache = require("src.core.game3.dataset").cache()
-  MapSectionsExtract.installNames(assert(require("src.import.gba.map_preview_extract").loadNames(cache),
-    "region_map/names.lua is not in the cache"))
+  local names = require("src.import.gba.map_preview_extract").loadNames(cache)
+  if not names then
+    -- Census-family hacks (Omega) have no scanned region-map names yet
+    -- (their maps report the placeholder section); boot with the
+    -- built-in section table instead of dying in dataset hydrate.
+    -- Canonical games keep the hard cache contract.
+    local okF, Family = pcall(require, "src.import.gba.family")
+    if okF and Family.active().census then
+      generatedLoaded = true
+      return
+    end
+    error("region_map/names.lua is not in the cache")
+  end
+  MapSectionsExtract.installNames(names)
 end
 
 local function normalize_map_name(mapId)

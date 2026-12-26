@@ -214,7 +214,7 @@ GameVersion.VERSIONS = {
     revisions = {
       { sha1 = "acfebc7081c86c2bb6c00e0e8049906082973395", label = "Omega v2.0 PT-BR" },
     },
-    manifest = "tools/rom_manifest_firered.json",
+    manifest = "tools/rom_manifest_omega.json",
     cachePrefix = "omega/", saveSuffix = "_omega",
     generation = 3, engine = "game3", layout = "frlg", gameCode = 4,
     cartShape = "gba",

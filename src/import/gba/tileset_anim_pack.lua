@@ -26,10 +26,12 @@ local function pairs_using_general(version)
   local catalog = (version and version.tileset_pairs) or Versions.TILESET_PAIRS
   local tilesets = (version and version.tilesets) or Versions.TILESETS
   local out = {}
+  local general = Versions.TILESETS and Versions.TILESETS.general
   for name, pair in pairs(catalog or {}) do
     local pri = tilesets[pair.primary]
-    -- general primary is the animating one
-    if pair.primary == "general" or (pri and pri.tiles == Versions.TILESETS.general.tiles) then
+    -- general primary is the animating one (census families such as
+    -- Omega register no "general" tileset; guard instead of indexing nil)
+    if pair.primary == "general" or (pri and general and pri.tiles == general.tiles) then
       out[#out + 1] = name
     end
   end
@@ -124,8 +126,23 @@ end
 -- @param midLists [pair] = sorted mid ids used on that pair's maps
 function AnimPack.writeExtract(rom, cache, root, bundles, midLists, version, opts)
   root = root or "data/generated/gba"
-  if require("src.import.gba.family").active().name ~= "frlg" then
+  local family = require("src.import.gba.family").active()
+  if family.name ~= "frlg" then
     return AnimPack.writeRse(rom, cache, root, bundles, midLists, version, opts)
+  end
+  if family.census then
+    -- Census family (Omega/CFRU): tilesets auto-register by pointer scan
+    -- and there is no FRLG "general" primary; the inherited
+    -- tileset_anim_general / FrAnims.SECONDARY offsets are unverified in
+    -- this ROM, so baking them would write garbage frames.  Emit the
+    -- empty anim index (valid contract: no animated pairs) until a
+    -- structural scan of the CFRU tileset anim callbacks exists.
+    local index = { anim_version = Versions.ANIM_VERSION or 1, pairs = {} }
+    -- (serialize() is declared below writeExtract; write the literal)
+    cache:write(root .. "/" .. AnimPack.INDEX_FILE,
+      "return { anim_version = " .. tostring(index.anim_version) .. ", pairs = {} }\n")
+    print("[anim] census family: no verified tileset anim tables, empty anim_index")
+    return index
   end
   local frames = AnimPack.loadFramesFromRom(rom, version)
   local generalPairs = pairs_using_general(version)
@@ -548,7 +565,9 @@ function AnimPack.ready(cache, root, pair)
   root = root or "data/generated/gba"
   if not pair then
     if not cache then return false end
-    if require("src.import.gba.family").active().name ~= "frlg" then
+    local family = require("src.import.gba.family").active()
+    if family.name ~= "frlg" or family.census then
+      -- Census families write an (empty) anim_index; no general anim bank.
       return cache:exists(root .. "/" .. AnimPack.INDEX_FILE)
     end
     return not not cache:exists(root .. "/native/general/anim/water_0.4bpp")

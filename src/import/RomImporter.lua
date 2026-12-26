@@ -2197,8 +2197,12 @@ function RomImporter.new(onComplete, opts)
       local okLO, LO = pcall(require, "src.core.LaunchOptions")
       return (okLO and LO.pendingTab) or os.getenv("POKEPORT_LAUNCHER_TAB") or "red"
     end)(),
-    logo = love.graphics.newImage("assets/logo/logo.png"),
-    bcg = love.graphics.newImage("assets/logo/bcg.png"),
+    -- Launcher artwork is not in this repo (proprietary launcher was
+    -- removed); never let a missing logo crash the importer.
+    logo = love.filesystem.getInfo("assets/logo/logo.png")
+      and love.graphics.newImage("assets/logo/logo.png") or nil,
+    bcg = love.filesystem.getInfo("assets/logo/bcg.png")
+      and love.graphics.newImage("assets/logo/bcg.png") or nil,
     ready = {}, returning = {}, romName = {},
     importing = nil,      -- the version currently extracting, or nil
     workState = nil,      -- "working" / "complete" / "error" for that import

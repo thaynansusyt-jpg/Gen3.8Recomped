@@ -44,7 +44,9 @@ function OwExtract.loadPaletteTable(rom, version)
   version = version or {}
   local tableOff = version.ow_sprite_palettes or Versions.OW_SPRITE_PALETTES
   local palsByTag = {}
-  for i = 0, 63 do
+  -- CFRU hacks relocate/extend this table (Omega: 252 entries); the
+  -- zero-pointer terminator ends it, the cap is only a sanity bound.
+  for i = 0, 511 do
     local off = tableOff + i * 8
     local dataPtr = rom:u32(off)
     local tag = rom:u16(off + 4)

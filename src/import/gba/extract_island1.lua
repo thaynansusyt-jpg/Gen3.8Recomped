@@ -504,13 +504,32 @@ function Extract.run(imports, cache, progressCb, opts)
     for _, pairName in ipairs(pairNames) do
       midLists[pairName] = NativePack.collectMidsForPair(grids, borders, pairName, scriptMids, bundles[pairName])
     end
+    -- Census hacks hold every map grid + tileset bundle at once (Omega:
+    -- 697 grids, 67 bundles, ~300 MB Lua).  Grids/borders/midIndex are
+    -- dead after native_pack + midLists; free them before AnimPack/OW so
+    -- the anim bake does not stack on top of the peak.
+    grids, borders, midIndex = nil, nil, nil
+    collectgarbage()
     local AnimPack = require("src.import.gba.tileset_anim_pack")
     AnimPack.writeExtract(rom2, cache, Extract.CACHE_ROOT, bundles, midLists, version)
     if not (opts and opts.skipScriptsAndOw) then
-      local OwExtract = require("src.import.gba.ow_extract")
-      OwExtract.writeExtract(rom2, cache, Extract.CACHE_ROOT, version)
-      local EncExtract = require("src.import.gba.encounters_extract")
-      EncExtract.writeExtract(rom2, cache, Extract.CACHE_ROOT, version)
+      -- Nil-contract gates (Omega/CFRU): tables verified relocated are
+      -- nil in the profile until a structural scan fills them.  Skip
+      -- those stages loudly instead of crashing on arithmetic over nil
+      -- (which also blocked warps/connections/scripts below); the cache
+      -- stays not-ready via OwExtract.ready until the scans exist.
+      if Versions.OW_GFX_POINTERS then
+        local OwExtract = require("src.import.gba.ow_extract")
+        OwExtract.writeExtract(rom2, cache, Extract.CACHE_ROOT, version)
+      else
+        print("[extract] skip OW sprites: OW_GFX_POINTERS unscanned for this ROM")
+      end
+      if Versions.WILD_MON_HEADERS then
+        local EncExtract = require("src.import.gba.encounters_extract")
+        EncExtract.writeExtract(rom2, cache, Extract.CACHE_ROOT, version)
+      else
+        print("[extract] skip encounters: WILD_MON_HEADERS unscanned for this ROM")
+      end
       local FxExtract = require("src.import.gba.field_effect_extract")
       FxExtract.writeExtract(rom2, cache, Extract.CACHE_ROOT, version)
       do
@@ -1918,8 +1937,14 @@ function Extract.runScriptsAndOw(imports, cache, progressCb)
   if progressCb then progressCb(2, 4, "ow_sprites", 0, 1) end
   local OwExtract = require("src.import.gba.ow_extract")
   OwExtract.writeExtract(rom, cache, Extract.CACHE_ROOT, version)
-  local EncExtract = require("src.import.gba.encounters_extract")
-  EncExtract.writeExtract(rom, cache, Extract.CACHE_ROOT, version)
+  -- Same nil-contract gate as Extract.run: unscanned relocated tables
+  -- (Omega WILD_MON_HEADERS) skip loudly instead of rom:get(nil).
+  if Versions.WILD_MON_HEADERS then
+    local EncExtract = require("src.import.gba.encounters_extract")
+    EncExtract.writeExtract(rom, cache, Extract.CACHE_ROOT, version)
+  else
+    print("[extract] skip encounters: WILD_MON_HEADERS unscanned for this ROM")
+  end
   local FxExtract = require("src.import.gba.field_effect_extract")
   FxExtract.writeExtract(rom, cache, Extract.CACHE_ROOT, version)
 
@@ -2062,6 +2087,8 @@ function Extract.runNativeOnly(imports, cache, progressCb)
     for _, pairName in ipairs(pairNames) do
       midLists[pairName] = NativePack.collectMidsForPair(grids, borders, pairName, scriptMids, bundles[pairName])
     end
+    grids, borders, midIndex = nil, nil, nil
+    collectgarbage()
     local AnimPack = require("src.import.gba.tileset_anim_pack")
     AnimPack.writeExtract(rom2, cache, Extract.CACHE_ROOT, bundles, midLists, version)
     local OwExtract = require("src.import.gba.ow_extract")

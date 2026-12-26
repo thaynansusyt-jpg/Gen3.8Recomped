@@ -579,7 +579,12 @@ function ExtractScripts.writeBundleFromRom(rom, cache, root, version, extracted,
     textTables = assert(bundle.textTables, "ROM text tables were not extracted"),
     labels = bundle.labels,
     movement = opts and opts.movement,
-    chunked = opts and opts.chunked,
+    -- Chunked by default: a census hack (Omega, 697 maps) produces
+    -- scripts.lua/text.lua past LuaJIT's 65536-constants-per-function
+    -- limit, and loadBundle then silently drops the whole bundle
+    -- (no objects, no dialogue).  The chunked form loads identically
+    -- for canonical games.
+    chunked = not (opts and opts.chunked == false),
   })
   do
     local MartsExtract = require("src.import.gba.marts_extract")

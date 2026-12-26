@@ -6,6 +6,9 @@ function Plans.of(version)
   if version == "ruby" or version == "sapphire" then
     return require("src.import.gba.plans.rs")
   end
+  if version == "omega" then
+    return require("src.import.gba.plans.omega")
+  end
   local layout = GameVersion.layout(version)
   if type(layout) ~= "string" then
     error("import plan: '" .. tostring(version) .. "' has no gba layout", 2)

@@ -1626,7 +1626,7 @@ function Adapters.host(mod, game, world)
     startWildBattle = function(foe, done, battleOpts)
       local BattleBridge = require("src.core.game3.battle_bridge")
       battleOpts = battleOpts or {}
-      BattleBridge.startWild(mod, resolveGame(), foe, {
+      local started, reason = BattleBridge.startWild(mod, resolveGame(), foe, {
         wildScripted = (foe and foe.wildScripted) or battleOpts.wildScripted,
         legendary = (foe and foe.legendary) or battleOpts.legendary,
         oldManTutorial = (foe and foe.oldManTutorial) or battleOpts.oldManTutorial,
@@ -1639,6 +1639,14 @@ function Adapters.host(mod, game, world)
           tick_vm()
         end,
       })
+      if not started then
+        -- Gated/failed start (e.g. species/battle pack missing):
+        -- release the script instead of polling forever.
+        a.log("[game3] wild battle not started: " .. tostring(reason))
+        if done then done("cancelled") end
+        tick_vm()
+      end
+      return started, reason
     end,
     bufferName = function(op, src)
       src = tonumber(src) or src

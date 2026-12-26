@@ -16,6 +16,29 @@ local TextChromeExtract = {}
 
 TextChromeExtract.CACHE_SUB = "chrome"
 TextChromeExtract.FORMAT_VERSION = 2
+-- Outputs the dialogue/menu runtime hard-needs; Plans.required and
+-- the steps runner's ready() gate key off these.
+TextChromeExtract.REQUIRED = {
+  "chrome/fonts/latin_normal_fg.rgba",
+  "chrome/fonts/latin_normal_shadow.rgba",
+  "chrome/fonts/latin_widths.lua",
+  "chrome/menu_message_rgba.rgba",
+  "chrome/manifest.lua",
+}
+
+function TextChromeExtract.ready(cache, cacheRoot)
+  local root = cacheRoot or "data/generated/gba"
+  for _, rel in ipairs(TextChromeExtract.REQUIRED) do
+    local path = root .. "/" .. rel
+    local ok = cache and cache.exists and cache:exists(path)
+    if not ok then
+      local okC, CacheFs = pcall(require, "src.import.CacheFs")
+      ok = okC and CacheFs and CacheFs.exists and CacheFs.exists(path)
+    end
+    if not ok then return false end
+  end
+  return true
+end
 
 -- src/braille_text.c:15
 TextChromeExtract.BRAILLE_GFX = 0x46FB0C
@@ -60,8 +83,22 @@ end
 
 --- Decode latin_normal font: 512 glyphs (each is four 8x8 2bpp tiles in 16x16 layout)
 function TextChromeExtract.extractLatinNormal(rom)
-  local baseGfx = Versions.address(0x1FF300)
-  local baseWidths = Versions.address(0x207300)
+  -- Version table first (omega verifies the same offsets); the
+  -- hardcoded FireRed pair is only the fallback for profiles that
+  -- never filled the fields.  A nil field on a profile that gated
+  -- the font (unscanned relocation) must fail loudly, not extract
+  -- whatever lives at the FireRed offset.
+  if Versions.FONT_LATIN_NORMAL == nil or Versions.FONT_LATIN_WIDTHS == nil then
+    if Versions.OMEGA_SHA1 then
+      error("text_chrome_extract: latin font unscanned for this ROM "
+        .. "(FONT_LATIN_NORMAL/WIDTHS nil); dialogue text gated", 2)
+    end
+  end
+  -- The field itself is already edition-remapped by Versions.select
+  -- (LeafGreen) / verified as-is (omega); only the hardcoded
+  -- fallback goes through Versions.address.
+  local baseGfx = Versions.FONT_LATIN_NORMAL or Versions.address(0x1FF300)
+  local baseWidths = Versions.FONT_LATIN_WIDTHS or Versions.address(0x207300)
   local glyphCount = 512
   local cols = 16
   local rows = math.floor((glyphCount + cols - 1) / cols)

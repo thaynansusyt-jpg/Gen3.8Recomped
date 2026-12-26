@@ -6,8 +6,7 @@
 -- table (640 fields the extractors contract on) and overrides only
 -- what CFRU relocated/expanded, each override verified against the
 -- player's own ROM.  Tables verified wiped/relocated in the Omega
--- (OW_GFX_POINTERS, WILD_MON_HEADERS, FONT_LATIN_NORMAL read as
--- 0xFF/0x00 at the FireRed offsets) must NOT be inherited blindly:
+-- (OW_GFX_POINTERS, WILD_MON_HEADERS) must NOT be inherited blindly:
 -- they need structural scans before their extractors run, and the
 -- extractor plan for omega must gate those stages until scanned.
 -- No ROM data lives in this repository.
@@ -44,12 +43,37 @@ Versions.lookupSha1 = Versions.lookup
 
 
 -- Tables verified wiped/relocated in the Omega: never inherit the
--- FireRed offsets (they read 0xFF/0x00).  Nil here makes extractors
--- fail high until a structural scan fills them (etapa 6 inventory).
-Versions.OW_GFX_POINTERS = nil
+-- FireRed offsets blindly.  Nil here makes extractors fail high
+-- until a structural scan fills them (etapa 6 inventory).
+-- OW graphics: CFRU-relocated tables, structural scan verified
+-- 2026-12-26 against the player's ROM.  gObjectEventGraphicsInfoPointers
+-- at 0xEB1000: 240 entries (gid 240 reads the 0x11111111 sentinel),
+-- structs stride 0x24, tileTag 0xFFFF, 32x32/16x32/64x64, images/anims/
+-- subsprite ptrs all valid, first frames non-blank.  Map object events
+-- use gids up to 247/255 (43 events): those have no static entry here
+-- (dynamic CFRU graphics), so NUM is the static table length, 240.
+-- sObjectEventSpritePalettes relocated to 0x28FD30: 252 entries,
+-- tags 0x1103..0x11FF sequential, zero terminator; covers 197/201
+-- paletteTags used by the structs (missing 0x1100 and 0x1200/1202/
+-- 1203/1204 -- 5 sprites bake with a blank palette for now).  The
+-- FireRed-offset table (0x3A5158, 18 tags) is stale leftovers.
+Versions.OW_GFX_POINTERS = 0xEB1000
+Versions.OW_SPRITE_PALETTES = 0x28FD30
+Versions.NUM_OBJ_EVENT_GFX = 240
 Versions.WILD_MON_HEADERS = nil
-Versions.FONT_LATIN_NORMAL = nil
-Versions.FONT_LATIN_WIDTHS = nil
+-- Latin font: NOT relocated.  The etapa-6 "wiped" reading was wrong;
+-- verified 2026-12-26 against the player's ROM: glyphs at the FireRed
+-- offset 0x1FF300 render readable A/B/a/e/0/!/? (2bpp value 1 = fg,
+-- 2 = shadow, 3 = bg) and accented PT glyphs (a-acute 0x17, c-cedilla
+-- 0x19) are present; widths at 0x207300 are plausible (mostly 6,
+-- i=4, f/j/l/r/t=5).  The dialogue was blank only because the omega
+-- plan never ran text_chrome_extract (it lived inside the gated
+-- pokemon task).  menu_message/std/signpost/user-frame tiles and
+-- stdpal_0..3 at their FireRed offsets are likewise intact
+-- (menu_message uses only palette idx 0/10: white frame, white
+-- interior fill, dark NORMAL text -- white text would be invisible).
+Versions.FONT_LATIN_NORMAL = 0x1FF300
+Versions.FONT_LATIN_WIDTHS = 0x207300
 -- Map groups: CFRU table (scanMapGroups below); G_MAP_GROUPS is the
 -- field name the FRLG extractors contract on.
 Versions.G_MAP_GROUPS = Versions.MAP_GROUPS

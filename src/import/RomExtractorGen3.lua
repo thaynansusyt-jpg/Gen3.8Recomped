@@ -108,6 +108,10 @@ function RomExtractorGen3.new(romData, manifest, progressCb, romSha1)
   local sha1 = romSha1 or (manifest and manifest.romSha1) or hexSha1(romData)
   local version = importVersion(sha1)
   require("src.import.gba.versions").select(sha1)
+  -- Family.active() keys off GameVersion.get(); workers set it in
+  -- extract_worker, the sequential fallback runs here and must too
+  -- (a census-family hack like Omega otherwise extracts as FireRed).
+  GameVersion.set(version)
   return setmetatable({
     version = version,
     plan = Plans.of(version),

@@ -1203,6 +1203,8 @@ function love.update(dt)
 end
 
 function love.draw()
+  local _credits = require("src.ui.gen38_credits_popup")
+  if _credits.active() then GameViewport.reset(); _credits.draw(); return end
   if editorMode then
     GameViewport.reset()
     HostDisplay.beginFrame("editor", EditorApp)
@@ -1261,6 +1263,7 @@ function love.draw()
 end
 
 function love.keypressed(key, scancode, isrepeat)
+  if require("src.ui.gen38_credits_popup").keypressed(key) then return end
   if splashBlocksInput() then return end
   if editorMode then return EditorApp.keypressed(key) end
   if TouchEditor then return TouchEditor.keypressed(key) end
@@ -1550,6 +1553,7 @@ function love.handlers.intent_uri(uri)
 end
 
 function love.touchpressed(id, x, y, dx, dy, pressure)
+  if require("src.ui.gen38_credits_popup").pressed(x, y) then return end
   if splashBlocksInput() then return end
   if editorMode then
     if EditorApp and EditorApp.touchpressed then return EditorApp.touchpressed(id,x,y) end
@@ -1642,6 +1646,7 @@ if love.system and love.system.getOS() == "Linux"
 end
 
 function love.mousepressed(x, y, button, istouch)
+  if require("src.ui.gen38_credits_popup").pressed(x, y) then return end
   if splashBlocksInput() then return end
   if not istouch then eventMouseX, eventMouseY = x, y end
   if TouchEditor then

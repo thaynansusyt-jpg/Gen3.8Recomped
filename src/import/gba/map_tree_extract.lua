@@ -231,8 +231,16 @@ function MapTreeExtract.run(rom, cache, opts)
 
   local tilesetIds = {}
   for ptr, ts in pairs(census.tilesets) do
-    pack_tileset(rom, cache, root, ts)
-    tilesetIds[#tilesetIds + 1] = ts.id
+    -- Census hacks can carry a tileset whose tiles are not valid LZ77
+    -- (Omega: one pair reads 0xFF); exclude that tileset and pack the
+    -- rest instead of aborting the whole extract (same policy as the
+    -- map census in extract_island1).
+    local okPack, packErr = pcall(pack_tileset, rom, cache, root, ts)
+    if okPack then
+      tilesetIds[#tilesetIds + 1] = ts.id
+    else
+      print("[map_tree] skip tileset " .. tostring(ts.id) .. ": " .. tostring(packErr))
+    end
   end
   table.sort(tilesetIds)
 

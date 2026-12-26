@@ -179,7 +179,9 @@ function Pokemon.install(cache)
   if Pokemon._names then
     log("species pack ready (" .. tostring(Pokemon._manifest and Pokemon._manifest.numSpecies) .. ")")
   else
-    log("species pack missing: re-import FireRed ROM")
+    log("species/battle pack missing: species, moves and battle data "
+      .. "not extracted for this ROM yet -- battles gated, overworld "
+      .. "continues (re-import once that pack lands in the plan)")
   end
   Pokemon._runReloadHooks()
 end
@@ -254,6 +256,12 @@ function Pokemon.name(species)
   if not Pokemon._names then Pokemon.install(Pokemon._cache) end
   local n = Pokemon._names and Pokemon._names[species]
   if n and n ~= "" then return n end
+  if not Pokemon._names then
+    -- Pack gated (e.g. Omega marco 1: CFRU species/battle tables not
+    -- scanned yet).  A clear placeholder + the install log above,
+    -- never a crash out of dialogue/script/battle callers.
+    return "?????"
+  end
   error("no ROM species name for species " .. species, 2)
 end
 
