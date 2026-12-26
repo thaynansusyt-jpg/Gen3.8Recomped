@@ -22,12 +22,22 @@ map.fieldModules = {
   questLog = true,
   mapNamePopup = true,
 }
+-- New game opens on the exhibition stadium (OMEGA_43_0): its ON_FRAME
+-- script (var 0x40A0 == 0) plays the Rose/Leon/Raihan intro and warps
+-- to the bedroom OMEGA_4_1 (6,6).  The player stands on the entrance
+-- warp tile (7,18) facing up; the script spawns the camera object and
+-- pans it up 10 tiles over the crowd.  The old placeholder start
+-- OMEGA_0_0 is the Union Room, whose exit warps are the dynamic
+-- placeholder 127,127 -- stepping south loaded a nonexistent
+-- OMEGA_127_127 void (the blue screen) and the intro never played.
 map.newGameStart = {
-  map = "OMEGA_0_0",
-  x = 6,
-  y = 8,
+  map = "OMEGA_43_0",
+  x = 7,
+  y = 18,
   facing = "up",
-  healMap = "OMEGA_0_0",
+  healMap = "OMEGA_4_0",
+  healX = 8,
+  healY = 5,
 }
 row.map = map
 return row

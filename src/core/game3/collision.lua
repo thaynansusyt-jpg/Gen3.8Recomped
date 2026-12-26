@@ -1168,7 +1168,13 @@ end
 
 local function resolveDest(game, warp)
   -- pokefirered/src/field_control_avatar.c:971 SetupWarp
-  if tonumber(warp.mapNum) == MAP_DYNAMIC_NUM then
+  -- Caches extracted before the census profile stopped naming the
+  -- dynamic placeholder bake it as destMap "..._127_127" with no
+  -- mapNum; treat that baked name as dynamic too, or stepping on the
+  -- warp loads a nonexistent map (blue void, soft-lock).
+  local bakedDynamic = type(warp.destMap) == "string"
+    and warp.destMap:match("_127_127$") ~= nil
+  if tonumber(warp.mapNum) == MAP_DYNAMIC_NUM or bakedDynamic then
     return resolveDynamicDest(game)
   end
   local destMap = warp.destMap or warp.map
@@ -1226,7 +1232,8 @@ function Collision.noteDynamicWarpEntry(game, destMap, destX, destY, srcX, srcY)
   local destDef = game and game.data and game.data.maps and game.data.maps[destMap]
   local hit = false
   for _, w in ipairs((destDef and destDef.warps) or {}) do
-    if tonumber(w.mapNum) == MAP_DYNAMIC_NUM
+    if (tonumber(w.mapNum) == MAP_DYNAMIC_NUM
+        or (type(w.destMap) == "string" and w.destMap:match("_127_127$")))
         and tonumber(w.x) == tonumber(destX) and tonumber(w.y) == tonumber(destY) then
       hit = true
       break

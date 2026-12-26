@@ -44,7 +44,9 @@ CacheContract.VERSION_FORMAT = {
   -- VERSION_REQUIRED_FILES_OVERRIDE.omega below.
   -- v2: text chrome (font/dialogue) joined the required set;
   -- v1 caches boot with blank dialogue and must re-import.
-  omega = "rom-cache-v2-omega:",
+  -- v3: M4A audio pack (intro_audio task) joined the required set;
+  -- v2 caches have no audio/index.lua and boot silent, must re-import.
+  omega = "rom-cache-v3-omega:",
 }
 CacheContract.MARKER_PATH = "rom-cache.complete"
 
@@ -808,14 +810,14 @@ table.insert(CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.leafgreen,
   "data/generated/gba/intro/title_streak.png")
 CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.silver =
   CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.gold
--- Omega marco 1: exactly what the omega plan (gba + scripts_ow)
--- produces and the overworld boot consumes.  Pokemon/aux/intro/audio
--- outputs join this list as their CFRU table scans land and the plan
--- re-adds those tasks; until then they must not gate the boot.
+-- Omega: exactly what the omega plan produces and the overworld
+-- boot consumes.  Pokemon outputs join this list as their CFRU
+-- table scans land and the plan re-adds those tasks; until then
+-- they must not gate the boot.  Audio pack files joined at v3
+-- (intro_audio task on); aux outputs stay non-gating.
 CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.omega = {
   "data/generated/gba/meta.json",
   "data/generated/gba/maps.json",
-  "data/generated/gba/audio/meta.json",
   "data/generated/gba/intro/meta.json",
   "data/generated/maps.lua",
   "data/generated/intro.lua",
@@ -836,6 +838,12 @@ CacheContract.VERSION_REQUIRED_FILES_OVERRIDE.omega = {
   "data/generated/gba/chrome/fonts/latin_widths.lua",
   "data/generated/gba/chrome/menu_message_rgba.rgba",
   "data/generated/gba/chrome/manifest.lua",
+  "data/generated/gba/audio/meta.json",
+  "data/generated/gba/audio/index.lua",
+  "data/generated/gba/audio/songtable.bin",
+  "data/generated/gba/audio/samples.bin",
+  "data/generated/gba/audio/voicegroups.lua",
+  "data/generated/gba/audio/cries.lua",
 }
 
 local SEMANTIC_MODULES = {

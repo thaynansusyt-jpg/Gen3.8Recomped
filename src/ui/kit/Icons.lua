@@ -157,8 +157,18 @@ function Icons.draw(name, x, y, size, color, alpha)
     return
   end
   local atlas = cell.atlas
+  if atlas.missing then
+    return
+  end
   if not atlas.image then
-    atlas.image = g.newImage(atlas.path)
+    -- Gen3.8Recomped: a missing icon atlas must never crash the launcher
+    -- (v0.2.1 shipped without assets/ and died on first draw).
+    local ok, image = pcall(g.newImage, atlas.path)
+    if not ok or not image then
+      atlas.missing = true
+      return
+    end
+    atlas.image = image
     if atlas.image.setFilter then
       atlas.image:setFilter("linear", "linear")
     end

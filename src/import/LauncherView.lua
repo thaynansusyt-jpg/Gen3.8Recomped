@@ -82,7 +82,7 @@ local function inRect(rect, x, y)
     and y >= rect.y and y <= rect.y + rect.h
 end
 
-local function tabKeyOf(imp) return imp.tab or "red" end
+local function tabKeyOf(imp) return imp.tab or "omega" end
 
 local function tabScrollMax(imp)
   local t = imp._tabScrollMax
@@ -1618,29 +1618,11 @@ end
 -- The four cartridges used to be four tabs of their own.  They are one
 -- dropdown now: the tab row was seven controls wide and wrapped to two rows on
 -- anything narrow, and only ever one game is being looked at.
+-- Gen3.8Recomped: selection screen lists ONLY Sword and Shield (Omega).
+-- Engine code for other generations stays intact underneath, unlisted.
 local GAME_TABS = {
-  { id = "red",    key = "tab-red",    letter = "R", color = PAL.railRed,
-    label = "Red" },
-  { id = "blue",   key = "tab-blue",   letter = "B", color = PAL.railBlue,
-    label = "Blue" },
-  { id = "yellow", key = "tab-yellow", letter = "Y", color = PAL.railGold,
-    label = "Yellow" },
-  { id = "gold",   key = "tab-gold",   letter = "G", color = PAL.railAmber,
-    label = "Gold" },
-  { id = "silver", key = "tab-silver", letter = "S", color = PAL.railSilver,
-    label = "Silver" },
-  { id = "crystal", key = "tab-crystal", letter = "C",
-    color = PAL.railCrystal, label = "Crystal" },
-  { id = "firered", key = "tab-firered", letter = "F",
-    color = PAL.railFireRed, label = "Fire Red" },
-  { id = "leafgreen", key = "tab-leafgreen", letter = "L",
-    color = PAL.railLeafGreen, label = "Leaf Green" },
-  { id = "ruby", key = "tab-ruby", letter = "R",
-    color = PAL.railRuby, label = "Ruby" },
-  { id = "sapphire", key = "tab-sapphire", letter = "S",
-    color = PAL.railSapphire, label = "Sapphire" },
-  { id = "emerald", key = "tab-emerald", letter = "E",
-    color = PAL.railEmerald, label = "Emerald" },
+  { id = "omega", key = "tab-omega", letter = "S", color = PAL.railCrystal,
+    label = "Sword and Shield" },
 }
 
 local HEADER_TABS = {

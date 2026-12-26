@@ -545,6 +545,34 @@ local function build_map_songs_frlg(rom, data)
   return mapSongs
 end
 
+-- Census-family hacks (Omega): MAP_HEADERS is empty by design, so walk
+-- the CFRU gMapGroups census and read each header's music field
+-- (MapHeader.music at +16) under the census map id (OMEGA_<g>_<n>).
+local function build_map_songs_census(data)
+  if not (Versions.scanMapCensus and Versions.G_MAP_GROUPS and Versions.mapIdFor) then
+    return nil
+  end
+  local shim = {
+    u32 = function(_, off) return ru32(data, off) end,
+    ptrOffset = function(_, v) return gba_off(v) end,
+  }
+  local census = Versions.scanMapCensus(shim)
+  local mapSongs = {}
+  for gi, group in pairs(census.groups or {}) do
+    local groupOff = gba_off(ru32(data, Versions.G_MAP_GROUPS + gi * 4))
+    if groupOff then
+      for num, mapId in ipairs(group.maps or {}) do
+        local headerOff = gba_off(ru32(data, groupOff + (num - 1) * 4))
+        local music = headerOff and ru16(data, headerOff + 16)
+        if music and music ~= 0xFFFF then
+          mapSongs[mapId] = music
+        end
+      end
+    end
+  end
+  return mapSongs
+end
+
 -- pokeemerald/include/global.fieldmap.h:177
 function ExtractAudio.buildMapSongsRse(data, C, mapIdFor)
   local groupsOff = Versions.G_MAP_GROUPS
@@ -763,7 +791,7 @@ function ExtractAudio.run(rom, cache, opts)
       return MapCatalog.mapIdFor(group, num) or MapCatalog.pretToEngine(name)
     end)
   else
-    mapSongs = build_map_songs_frlg(rom, data)
+    mapSongs = build_map_songs_census(data) or build_map_songs_frlg(rom, data)
   end
 
   local index = {

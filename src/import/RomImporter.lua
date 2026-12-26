@@ -2195,7 +2195,7 @@ function RomImporter.new(onComplete, opts)
     -- player at least arrives on the tab they asked for (src/core/LaunchOptions).
     tab = (function()
       local okLO, LO = pcall(require, "src.core.LaunchOptions")
-      return (okLO and LO.pendingTab) or os.getenv("POKEPORT_LAUNCHER_TAB") or "red"
+      return (okLO and LO.pendingTab) or os.getenv("POKEPORT_LAUNCHER_TAB") or "omega"
     end)(),
     -- Launcher artwork is not in this repo (proprietary launcher was
     -- removed); never let a missing logo crash the importer.
@@ -2296,12 +2296,17 @@ function RomImporter.new(onComplete, opts)
     self.romName[version] = "pokemon_" .. info.id .. ext
   end
   if GameVersion.VERSIONS[self.tab] and not SecretGames.shown(self, self.tab) then
-    self.tab = "red"
+    self.tab = "omega"
+  end
+  -- Gen3.8Recomped: only Sword and Shield is offered; a remembered/other
+  -- game tab from an older install lands on omega, never on Red/FireRed.
+  if GameVersion.VERSIONS[self.tab] and self.tab ~= "omega" then
+    self.tab = "omega"
   end
   local portableErr = CacheFs.portableError()
   if portableErr then
     self.notice = {
-      version = self.tab or "red",
+      version = self.tab or "omega",
       status = Strings("Portable folder unavailable"),
       detail = portableErr,
     }

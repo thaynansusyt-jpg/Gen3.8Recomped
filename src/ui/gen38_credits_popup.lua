@@ -1,7 +1,7 @@
 -- Gen3.8Recomped: popup de créditos na primeira abertura (pedido do Thaynan).
 -- Mostra uma vez (flag no save dir), botao Entendi / Enter / toque dispensa.
 local Popup = {}
-local FLAG = "gen38_credits_shown.txt"
+local FLAG = "gen38_credits_shown_v03.txt"
 local shown = nil
 local btn = nil
 

@@ -508,9 +508,16 @@ end
 function RomExtractorGen3:runIntroAudio(sha1)
   self:report(0.05, "Audio & Intro: Initializing", 0, 3)
   local cache = makeCache()
+  local version = importVersion(sha1)
+  -- Omega (CFRU hack): a few FireRed intro/naming assets are wiped
+  -- (0xFF) in the ROM, so intro art is best-effort there and the
+  -- audio pack is the task's success criterion.  Canonical games
+  -- keep the strict behaviour (intro failure fails the task).
+  local guardIntro = version == "omega"
+  local AudioExt = require("src.import.gba.extract_audio")
   if cache:exists(GBA_ROOT .. "/intro/meta.json") and cache:exists(GBA_ROOT .. "/audio/meta.json") then
     local im = cache:read(GBA_ROOT .. "/intro/meta.json")
-    if im and not im:find('"stub"%s*:%s*true') then
+    if im and not im:find('"stub"%s*:%s*true') and AudioExt.ready(cache, GBA_ROOT) then
       self:report(1.00, "Audio Streams Ready", 3, 3)
       return true, true
     end
@@ -518,18 +525,26 @@ function RomExtractorGen3:runIntroAudio(sha1)
 
   local RevisionView = require("src.import.gba.revision_view")
   local imports = self:sharedImports(sha1)
-  local version = importVersion(sha1)
   local info = imports:info(version)
   local romShim = { data = RevisionView.forImports(imports, version, info) or self.romData }
   local Intro = require("src.import.gba.extract_intro")
   local Naming = require("src.import.gba.extract_naming")
-  local AudioExt = require("src.import.gba.extract_audio")
+
+  local function runPart(label, fn, opts)
+    if not guardIntro then return fn(romShim, cache, opts) end
+    local ok, a, b = pcall(fn, romShim, cache, opts)
+    if not ok then
+      print("[intro_audio] " .. label .. " skipped for " .. version .. ": " .. tostring(a))
+      return false, tostring(a)
+    end
+    return a, b
+  end
 
   self:report(0.20, "Intro: Cutscene Sequence", 1, 3)
-  local okI, metaI = Intro.run(romShim, cache, { sha1 = sha1, root = GBA_ROOT .. "/intro" })
+  local okI, metaI = runPart("intro", Intro.run, { sha1 = sha1, root = GBA_ROOT .. "/intro" })
 
   self:report(0.50, "Intro: Naming Screen Graphics", 2, 3)
-  local okN = Naming.run(romShim, cache, { sha1 = sha1, root = GBA_ROOT .. "/naming" })
+  local okN = runPart("naming", Naming.run, { sha1 = sha1, root = GBA_ROOT .. "/naming" })
 
   self:report(0.75, "Audio: Music & Sound Streams", 3, 3)
   local okA, metaA = AudioExt.run(romShim, cache, { sha1 = sha1, root = GBA_ROOT .. "/audio" })
@@ -538,6 +553,7 @@ function RomExtractorGen3:runIntroAudio(sha1)
   writeJson(GBA_ROOT .. "/naming/extract_status.json", { ok = okN == true })
   writeJson(GBA_ROOT .. "/audio/extract_status.json", { ok = okA == true })
   self:report(1.00, "Audio & Intro Ready", 3, 3)
+  if guardIntro then return okA, okI, metaI, metaA end
   return okI, okA, metaI, metaA
 end
 

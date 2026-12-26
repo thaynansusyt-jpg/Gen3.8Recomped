@@ -78,10 +78,45 @@ Versions.FONT_LATIN_WIDTHS = 0x207300
 -- field name the FRLG extractors contract on.
 Versions.G_MAP_GROUPS = Versions.MAP_GROUPS
 Versions.NUM_MAP_GROUPS = nil -- counted by scan at import time
+-- M4A audio tables: NOT relocated by CFRU (structural scan 2026-12-26
+-- against the player's ROM).  gSongTable stays at the FireRed offset
+-- 0x4A32CC with 347 entries (ids 0..346, same MUS_/SE_ numbering as
+-- FireRed constants; map-header music ids and script playbgm/playse/
+-- playfanfare operands therefore keep their meaning), but the song
+-- headers/tracks/samples it points at were relocated into the
+-- expanded region (headers 0x6B5640..0x151CCF0).  Players: SE ids
+-- 1..255 on players 1/2/3, BGM 264..346 on player 0, fanfares
+-- 256..262/268..271 on player 2.  Ids 0 (MUS_DUMMY), 280
+-- (MUS_LAVENDER) and 281 (MUS_HEAL_UNUSED) have no valid M4A header
+-- in this ROM and extract as empty songs; no map references them.
+-- gCryTable stays at 0x48C914: 388 ToneData (type 0x20, WaveData in
+-- the expanded region), followed by the reverse-cry table (0x30).
+-- gSpeciesIdToCryId stays at 0x2539D4 with exactly the FireRed 135
+-- entries (max cry id 387, then zeroes): it only covers species
+-- 1..411, so cry_id_species_count caps the cry-id walk there even
+-- though NUM_SPECIES is 1268.  Cries for CFRU species past 411 live
+-- in an unscanned expanded table; those species extract with no cry
+-- id (silent) until that table is scanned.  Without the cap the
+-- extractor died at species 412 and no audio pack was written.
+Versions.AUDIO_VERSION = 8 -- omega-only; 7 was the inherited FR pack
+Versions.AUDIO = {
+  song_table = 0x4A32CC,
+  song_count = 347,
+  cry_table = 0x48C914,
+  cry_count = 388,
+  cry_id_table = 0x2539D4,
+  cry_id_count = 135,
+  cry_id_species_count = 412,
+}
 
 -- Omega map identity: Galar maps are NOT the FRLG catalog (FR_*).
 -- Ids are produced from the CFRU group/number pair itself.
 function Versions.mapIdFor(group, num)
+  -- 127,127 is the dynamic-warp placeholder (MAP_DYNAMIC), not a map:
+  -- naming it OMEGA_127_127 made the extractor bake a destMap that
+  -- loads a void.  Nil keeps the warp's mapGroup/mapNum in the cache
+  -- so the engine resolves it through session.dynamicWarp instead.
+  if tonumber(group) == 127 and tonumber(num) == 127 then return nil end
   return string.format("OMEGA_%d_%d", group, num)
 end
 
